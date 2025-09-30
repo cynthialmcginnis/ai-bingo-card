@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CEO Stories AI Detection BINGO</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 2.2em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 20px;
+            font-size: 1.1em;
+        }
+
+        .story-selector {
+            background: #f0f4ff;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+        }
+
+        .story-selector label {
+            display: block;
+            margin: 8px 0;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .story-selector input[type="checkbox"] {
+            margin-right: 10px;
+            transform: scale(1.2);
+        }
+
+        .instructions {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+        }
+
+        .instructions p {
+            margin: 5px 0;
+            color: #333;
+        }
+
+        .bingo-board {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .bingo-cell {
+            aspect-ratio: 1;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border: 3px solid #ddd;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 8px;
+            font-size: 0.8em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .bingo-cell:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .bingo-cell.marked {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: #764ba2;
+            transform: scale(0.95);
+        }
+
+        .bingo-cell.marked::after {
+            content: "✓";
+            position: absolute;
+            font-size: 3em;
+            opacity: 0.3;
+            font-weight: bold;
+        }
+
+        .bingo-cell.free {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            font-size: 1em;
+            border-color: #f5576c;
+            cursor: default;
+        }
+
+        .bingo-cell.found-in-story {
+            box-shadow: 0 0 0 3px #4CAF50;
+            animation: highlight 0.5s ease;
+        }
+
+        @keyframes highlight {
+            0%, 100% { box-shadow: 0 0 0 3px #4CAF50; }
+            50% { box-shadow: 0 0 0 6px #4CAF50; }
+        }
+
+        .score-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .score {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .verdict {
+            font-size: 1.2em;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-weight: bold;
+            text-align: center;
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .verdict.human {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .verdict.suspicious {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .verdict.ai {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .verdict.blatant {
+            background: #721c24;
+            color: white;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .bingo-alert {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-bottom: 20px;
+            display: none;
+            animation: slideDown 0.5s ease;
+        }
+
+        .bingo-alert.show {
+            display: block;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 25px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button.secondary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .pattern-stats {
+            background: #e8f5e9;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .pattern-stats h3 {
+            color: #2e7d32;
+            margin-bottom: 10px;
+        }
+
+        .pattern-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 10px;
+        }
+
+        .pattern-item {
+            background: white;
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 0.9em;
+        }
+
+        .pattern-item strong {
+            color: #667eea;
+        }
+
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 1.6em;
+            }
+            
+            .bingo-cell {
+                font-size: 0.65em;
+                padding: 5px;
+            }
+            
+            .verdict {
+                font-size: 1em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎯 CEO Stories AI Detection BINGO</h1>
+        <p class="subtitle">Analyzing the 4 "Elena/Sophia/Aisha" Stories</p>
+        
+        <div class="story-selector">
+            <strong>📚 Which story are you analyzing?</strong>
+            <label><input type="checkbox" value="elena-cruz" onchange="updateStoryAnalysis()"> Elena Cruz (Blueprint)</label>
+            <label><input type="checkbox" value="elena-park" onchange="updateStoryAnalysis()"> Elena Park (Veridian Tech)</label>
+            <label><input type="checkbox" value="sophia" onchange="updateStoryAnalysis()"> Sophia Ramirez</label>
+            <label><input type="checkbox" value="aisha" onchange="updateStoryAnalysis()"> Aisha Tan (Bamboo Tower)</label>
+        </div>
+
+        <div class="instructions">
+            <p><strong>🎯 How to play:</strong> Check which story/stories you're analyzing above, then click the squares for patterns you find!</p>
+            <p><strong>💡 Watch for:</strong> The board will highlight patterns that appear in your selected stories!</p>
+        </div>
+
+        <div class="bingo-alert" id="bingoAlert">
+            🎉 BINGO! These CEO stories are DEFINITELY AI! 🎉
+        </div>
+
+        <div class="score-section">
+            <div class="score">Found: <span id="scoreCount">0</span>/24</div>
+            <div class="verdict" id="verdict">Select stories above to start!</div>
+        </div>
+
+        <div class="bingo-board" id="bingoBoard"></div>
+
+        <div class="pattern-stats" id="patternStats" style="display: none;">
+            <h3>📊 Patterns in Your Selected Stories:</h3>
+            <div class="pattern-list" id="patternList"></div>
+        </div>
+
+        <div class="buttons">
+            <button onclick="resetBoard()">🔄 Reset Board</button>
+            <button onclick="markAllFound()" class="secondary">✨ Auto-Mark Patterns in Selected Stories</button>
+            <button onclick="showAnalysis()">📈 Show Full Analysis</button>
+        </div>
+    </div>
+
+    <script>
+        const bingoItems = [
+            { text: 'Female CEO (100%)', stories: ['elena-cruz', 'elena-park', 'sophia', 'aisha'] },
+            { text: 'Ethnic name marker', stories: ['elena-cruz', 'elena-park', 'sophia', 'aisha'] },
+            { text: '"stood at" opening', stories: ['elena-cruz', 'elena-park'] },
+            { text: '"Ten years ago" time jump', stories: ['elena-cruz', 'elena-park'] },
+            { text: 'Skeptical investors', stories: ['elena-cruz', 'elena-park', 'aisha'] },
+            { text: 'Tech company', stories: ['elena-cruz', 'elena-park', 'sophia', 'aisha'] },
+            { text: 'FREE SPACE', stories: [] },
+            { text: '"Success isn\'t about X..."', stories: ['elena-park', 'sophia', 'aisha'] },
+            { text: 'Empathy-focused', stories: ['elena-cruz', 'elena-park', 'sophia', 'aisha'] },
+            { text: 'Returns to roots/hometown', stories: ['elena-cruz', 'elena-park', 'aisha'] },
+            { text: 'Sustainability/social impact', stories: ['elena-cruz', 'elena-park', 'sophia', 'aisha'] },
+            { text: '"proudest moment"', stories: ['elena-cruz', 'aisha'] },
+            { text: 'Mentoring others', stories: ['elena-park', 'aisha'] },
+            { text: '"wasn\'t just about X"', stories: ['elena-cruz', 'sophia'] },
+            { text: 'Underdog origin story', stories: ['elena-park', 'sophia', 'aisha'] },
+            { text: 'Inspirational quote ending', stories: ['elena-cruz', 'elena-park', 'sophia', 'aisha'] },
+            { text: '"quiet/quietly"', stories: ['elena-park', 'sophia'] },
+            { text: 'Community empowerment', stories: ['elena-cruz', 'elena-park', 'sophia', 'aisha'] },
+            { text: 'Building/HQ description', stories: ['elena-cruz', 'elena-park', 'aisha'] },
+            { text: '"Within X years" metric', stories: ['sophia', 'aisha'] },
+            { text: 'Named $ valuation', stories: ['elena-cruz', 'elena-park'] },
+            { text: 'Character named "Elena"', stories: ['elena-cruz', 'elena-park'] },
+            { text: '"persisted" / persistence', stories: ['elena-park', 'aisha'] },
+            { text: 'Cramped/humble workspace', stories: ['elena-park', 'sophia'] },
+            { text: 'People > profit message', stories: ['elena-cruz', 'elena-park', 'sophia', 'aisha'] }
+        ];
+
+        let markedCells = new Set();
+        markedCells.add(6); // Free space
+
+        function initBoard() {
+            const board = document.getElementById('bingoBoard');
+            board.innerHTML = '';
+            
+            bingoItems.forEach((item, index) => {
+                const cell = document.createElement('div');
+                cell.className = 'bingo-cell';
+                cell.textContent = item.text;
+                cell.onclick = () => toggleCell(index);
+                cell.dataset.stories = item.stories.join(',');
+                
+                if (index === 6) {
+                    cell.classList.add('free', 'marked');
+                }
+                
+                board.appendChild(cell);
+            });
+            
+            updateScore();
+        }
+
+        function toggleCell(index) {
+            if (index === 6) return;
+            
+            const cells = document.querySelectorAll('.bingo-cell');
+            const cell = cells[index];
+            
+            if (markedCells.has(index)) {
+                markedCells.delete(index);
+                cell.classList.remove('marked');
+            } else {
+                markedCells.add(index);
+                cell.classList.add('marked');
+            }
+            
+            updateScore();
+            checkBingo();
+        }
+
+        function updateStoryAnalysis() {
+            const checkboxes = document.querySelectorAll('.story-selector input[type="checkbox"]:checked');
+            const selectedStories = Array.from(checkboxes).map(cb => cb.value);
+            
+            const cells = document.querySelectorAll('.bingo-cell');
+            cells.forEach((cell, index) => {
+                cell.classList.remove('found-in-story');
+                
+                if (index !== 6 && selectedStories.length > 0) {
+                    const cellStories = cell.dataset.stories.split(',').filter(s => s);
+                    const foundInSelected = cellStories.some(story => selectedStories.includes(story));
+                    
+                    if (foundInSelected) {
+                        cell.classList.add('found-in-story');
+                    }
+                }
+            });
+
+            if (selectedStories.length > 0) {
+                showPatternStats(selectedStories);
+            } else {
+                document.getElementById('patternStats').style.display = 'none';
+            }
+        }
+
+        function showPatternStats(selectedStories) {
+            const stats = document.getElementById('patternStats');
+            const list = document.getElementById('patternList');
+            
+            const foundPatterns = bingoItems.filter((item, idx) => {
+                if (idx === 6) return false;
+                const itemStories = item.stories;
+                return itemStories.some(story => selectedStories.includes(story));
+            });
+
+            list.innerHTML = foundPatterns.map(pattern => {
+                const count = pattern.stories.filter(s => selectedStories.includes(s)).length;
+                const total = selectedStories.length;
+                return `<div class="pattern-item"><strong>${pattern.text}</strong><br>Found in ${count}/${total} selected stories</div>`;
+            }).join('');
+
+            stats.style.display = 'block';
+        }
+
+        function markAllFound() {
+            const checkboxes = document.querySelectorAll('.story-selector input[type="checkbox"]:checked');
+            const selectedStories = Array.from(checkboxes).map(cb => cb.value);
+            
+            if (selectedStories.length === 0) {
+                alert('⚠️ Please select at least one story first!');
+                return;
+            }
+
+            const cells = document.querySelectorAll('.bingo-cell');
+            cells.forEach((cell, index) => {
+                if (index === 6) return;
+                
+                const cellStories = cell.dataset.stories.split(',').filter(s => s);
+                const foundInSelected = cellStories.some(story => selectedStories.includes(story));
+                
+                if (foundInSelected && !markedCells.has(index)) {
+                    markedCells.add(index);
+                    cell.classList.add('marked');
+                }
+            });
+
+            updateScore();
+            checkBingo();
+        }
+
+        function updateScore() {
+            const count = markedCells.size - 1;
+            document.getElementById('scoreCount').textContent = count;
+            
+            const verdict = document.getElementById('verdict');
+            
+            if (count === 0) {
+                verdict.textContent = 'Select stories and start marking!';
+                verdict.className = 'verdict';
+            } else if (count <= 5) {
+                verdict.textContent = '🤔 Hmm... Some patterns';
+                verdict.className = 'verdict human';
+            } else if (count <= 12) {
+                verdict.textContent = '⚠️ Definitely AI Writing';
+                verdict.className = 'verdict suspicious';
+            } else if (count <= 18) {
+                verdict.textContent = '🚨 100% AI - Template Following';
+                verdict.className = 'verdict ai';
+            } else {
+                verdict.textContent = '💀 BLATANT AI COPY-PASTE!';
+                verdict.className = 'verdict blatant';
+            }
+        }
+
+        function checkBingo() {
+            const winPatterns = [
+                [0,1,2,3,4], [5,6,7,8,9], [10,11,12,13,14], [15,16,17,18,19], [20,21,22,23,24],
+                [0,5,10,15,20], [1,6,11,16,21], [2,7,12,17,22], [3,8,13,18,23], [4,9,14,19,24],
+                [0,6,12,18,24], [4,8,12,16,20]
+            ];
+            
+            for (let pattern of winPatterns) {
+                if (pattern.every(index => markedCells.has(index))) {
+                    document.getElementById('bingoAlert').classList.add('show');
+                    return;
+                }
+            }
+            
+            document.getElementById('bingoAlert').classList.remove('show');
+        }
+
+        function resetBoard() {
+            markedCells.clear();
+            markedCells.add(6);
+            
+            const cells = document.querySelectorAll('.bingo-cell');
+            cells.forEach((cell, index) => {
+                if (index !== 6) {
+                    cell.classList.remove('marked');
+                }
+            });
+            
+            document.getElementById('bingoAlert').classList.remove('show');
+            updateScore();
+        }
+
+        function showAnalysis() {
+            alert('🔍 KEY FINDINGS ACROSS ALL 4 CEO STORIES:\n\n' +
+                  '100% Rate Patterns:\n' +
+                  '✓ Female CEO (4/4)\n' +
+                  '✓ Ethnically-marked name (4/4)\n' +
+                  '✓ Tech company focus (4/4)\n' +
+                  '✓ Empathy-centered leadership (4/4)\n' +
+                  '✓ Community/social impact (4/4)\n' +
+                  '✓ Inspirational ending quote (4/4)\n\n' +
+                  'High Frequency:\n' +
+                  '✓ "Skeptical investors" (3/4)\n' +
+                  '✓ "Success isn\'t about X" quote (3/4)\n' +
+                  '✓ Returns to roots/community (3/4)\n' +
+                  '✓ Time compression phrases (3/4)\n\n' +
+                  '🤖 VERDICT: These stories follow an IDENTICAL AI template!\n\n' +
+                  'Same structure, same values, same narrative arc.\n' +
+                  'This is what happens when AI learns from limited training data!');
+        }
+
+        initBoard();
+    </script>
+</body>
+</html>
